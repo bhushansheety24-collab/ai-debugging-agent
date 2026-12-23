@@ -24,10 +24,17 @@ def health():
 @app.post("/pay")
 def pay(p: Payment):
     with psycopg.connect(DB) as conn:
+        start = time.perf_counter()
+        total = conn.execute(
+            "SELECT coalesce(sum(amount), 0) FROM payments WHERE user_id = %s",
+            (p.user_id,)).fetchone()[0]
+        print(json.dumps({"service": "payment-svc", "event": "db_query",
+            "query": "user_total",
+            "duration_ms": round((time.perf_counter() - start) * 1000, 1)}), flush=True)
         row = conn.execute(
             "INSERT INTO payments (user_id, amount) VALUES (%s, %s) RETURNING id",
             (p.user_id, p.amount)).fetchone()
-    return {"status": "success", "payment_id": row[0]}
+    return {"status": "success", "payment_id": row[0], "user_total": float(total)}
 
 import json, time
 from datetime import datetime, timezone
