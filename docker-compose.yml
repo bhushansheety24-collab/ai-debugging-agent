@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: devpass
+      POSTGRES_DB: payments
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d payments"]
+      interval: 3s
+      retries: 10
+  payment-svc:
+    build: ./payment-svc
+    environment:
+      DATABASE_URL: postgresql://postgres:devpass@postgres:5432/payments
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
