@@ -12,8 +12,14 @@ services:
     build: ./payment-svc
     environment:
       DATABASE_URL: postgresql://postgres:devpass@postgres:5432/payments
-    ports:
-      - "8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
+  api-gw:
+    build: ./api-gw
+    environment:
+      PAYMENT_URL: http://payment-svc:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - payment-svc
