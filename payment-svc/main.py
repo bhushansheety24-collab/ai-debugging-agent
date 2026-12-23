@@ -28,3 +28,24 @@ def pay(p: Payment):
             "INSERT INTO payments (user_id, amount) VALUES (%s, %s) RETURNING id",
             (p.user_id, p.amount)).fetchone()
     return {"status": "success", "payment_id": row[0]}
+
+import json, time
+from datetime import datetime, timezone
+
+@app.middleware("http")
+async def log_requests(request, call_next):
+    start = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        print(json.dumps({
+            "time": datetime.now(timezone.utc).isoformat(),
+            "service": "payment-svc",
+            "method": request.method,
+            "path": request.url.path,
+            "status": status,
+            "duration_ms": round((time.perf_counter() - start) * 1000, 1),
+        }), flush=True)
